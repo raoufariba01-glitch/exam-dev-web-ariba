@@ -66,16 +66,25 @@ export const createRecipe = async (recipeData) => {
 		// - body: JSON.stringify(recipeData)
 
 		// TODO: Compléter l'objet options ici
-		const options = {}
+		const options = {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(recipeData)
+		}
 
 		// TODO 2: Faire la requête POST avec fetch(API_BASE_URL, options)
-		const response = null // TODO: appeler fetch avec l'URL et les options
+		const response = await fetch(API_BASE_URL, options)
 
 		// TODO 3: Vérifier que la requête a réussi (response.ok)
 		// Si pas ok, throw new Error avec le status
+		if (!response.ok) {
+			throw new Error(`Erreur HTTP: ${response.status}`)
+		}
 
 		// TODO 4: Extraire et retourner les données JSON
-		const newRecipe = null // TODO: appeler response.json()
+		const newRecipe = await response.json()
 
 		return newRecipe
 	} catch (error) {
@@ -103,18 +112,46 @@ export const getOneRecipe = async (recipeId) => {
 		const url = `${API_BASE_URL}/${recipeId}`
 
 		// TODO 2: Faire la requête GET avec fetch(API_BASE_URL, options)
-		const response = await fetch(url, options) // TODO: appeler fetch avec l'URL et les options
+		const response = await fetch(url, options)
 		console.log("API response:", response)
 
 		// TODO 3: Vérifier que la requête a réussi (response.ok)
 		// Si pas ok, throw new Error avec le status
+		if (!response.ok) {
+			throw new Error(`Erreur HTTP: ${response.status}`)
+		}
 
 		// TODO 4: Extraire et retourner les données JSON
-		const recipe = null // TODO: appeler response.json()
+		const recipe = await response.json()
 
 		return recipe
 	} catch (error) {
-		console.error("Erreur lors de la création de la recette:", error)
+		console.error("Erreur lors de la récupération de la recette:", error)
+		throw error
+	}
+}
+
+// ============================================
+// SEARCH RECIPES (BONUS)
+// ============================================
+/**
+ * Recherche des recettes par nom
+ * @param {string} searchTerm - Le terme de recherche
+ * @returns {Promise<Array>} - Tableau de recettes correspondantes
+ */
+export const searchRecipes = async (searchTerm) => {
+	try {
+		const url = `${API_BASE_URL}/search?search=${encodeURIComponent(searchTerm)}`
+		const response = await fetch(url)
+
+		if (!response.ok) {
+			throw new Error(`Erreur HTTP: ${response.status}`)
+		}
+
+		const recipes = await response.json()
+		return recipes
+	} catch (error) {
+		console.error("Erreur lors de la recherche de recettes:", error)
 		throw error
 	}
 }
@@ -137,19 +174,22 @@ export const deletOneRecipe = async (recipeId) => {
 		}
 		const url = `${API_BASE_URL}/${recipeId}`
 
-		// TODO 2: Faire la requête GET avec fetch(API_BASE_URL, options)
-		const response = await fetch(url, options) // TODO: appeler fetch avec l'URL et les options
+		// TODO 2: Faire la requête DELETE avec fetch(API_BASE_URL, options)
+		const response = await fetch(url, options)
 		console.log("API response:", response)
 
 		// TODO 3: Vérifier que la requête a réussi (response.ok)
 		// Si pas ok, throw new Error avec le status
+		if (!response.ok) {
+			throw new Error(`Erreur HTTP: ${response.status}`)
+		}
 
 		// TODO 4: Extraire et retourner les données JSON
-		const recipe = null // TODO: appeler response.json()
+		const result = await response.json()
 
-		return recipe
+		return result
 	} catch (error) {
-		console.error("Erreur lors de la création de la recette:", error)
+		console.error("Erreur lors de la suppression de la recette:", error)
 		throw error
 	}
 }

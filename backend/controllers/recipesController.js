@@ -30,7 +30,17 @@ export const getRecipes = (req, res) => {
 
 export const getRecipeById = (req, res) => {
 	try {
-		// Votre code ici
+		const recipes = readRecipes(recipesPath)
+		const { id } = req.params
+		const recipeId = parseInt(id, 10)
+
+		const recipe = recipes.find((r) => r.id === recipeId)
+
+		if (!recipe) {
+			return res.status(404).json({ error: "Recipe not found" })
+		}
+
+		return res.json(recipe)
 	} catch (error) {
 		res.status(500).json({ error: error.message })
 	}
@@ -51,7 +61,15 @@ export const getRecipeById = (req, res) => {
 
 export const createRecipe = (req, res) => {
 	try {
-		// Votre code ici
+		const recipes = readRecipes(recipesPath)
+
+		const newRecipe = { id: Date.now(), ...req.body }
+		recipes.push(newRecipe)
+
+		// helpers/writeRecipes signature is (recipes, recipesPath)
+		writeRecipes(recipes, recipesPath)
+
+		return res.status(201).json(newRecipe)
 	} catch (error) {
 		res.status(500).json({ error: error.message })
 	}
@@ -73,7 +91,22 @@ export const createRecipe = (req, res) => {
 
 export const updateRecipe = (req, res) => {
 	try {
-		// Votre code ici
+		const recipes = readRecipes(recipesPath)
+
+		const { id } = req.params
+		const recipeId = parseInt(id, 10)
+
+		const index = recipes.findIndex((r) => r.id === recipeId)
+
+		if (index === -1) {
+			return res.status(404).json({ error: "Recipe not found" })
+		}
+
+		recipes[index] = { ...recipes[index], ...req.body, id: recipeId }
+
+		writeRecipes(recipes, recipesPath)
+
+		return res.json(recipes[index])
 	} catch (error) {
 		res.status(500).json({ error: error.message })
 	}
@@ -94,7 +127,21 @@ export const updateRecipe = (req, res) => {
 
 export const deleteRecipe = (req, res) => {
 	try {
-		// Votre code ici
+		const recipes = readRecipes(recipesPath)
+		const { id } = req.params
+		const recipeId = parseInt(id, 10)
+
+		const index = recipes.findIndex((r) => r.id === recipeId)
+
+		if (index === -1) {
+			return res.status(404).json({ error: "Recipe not found" })
+		}
+
+		const filteredRecipes = recipes.filter((r) => r.id !== recipeId)
+
+		writeRecipes(filteredRecipes, recipesPath)
+
+		return res.status(200).json({ message: "Recette supprimée avec succès" })
 	} catch (error) {
 		res.status(500).json({ error: error.message })
 	}
@@ -114,7 +161,23 @@ export const deleteRecipe = (req, res) => {
 
 export const searchRecipes = (req, res) => {
 	try {
-		// Votre code ici (BONUS)
+		const recipes = readRecipes(recipesPath)
+		const { search } = req.query
+
+		// If no search term provided, return all recipes
+		if (!search || String(search).trim() === "") {
+			return res.json(recipes)
+		}
+
+		const term = String(search).toLowerCase()
+
+		const filtered = recipes.filter((r) =>
+			String(r.name || "")
+				.toLowerCase()
+				.includes(term),
+		)
+
+		return res.json(filtered)
 	} catch (error) {
 		res.status(500).json({ error: error.message })
 	}

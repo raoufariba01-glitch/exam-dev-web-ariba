@@ -1,7 +1,7 @@
 // ============================================
 // IMPORTS - Modules nécessaires
 // ============================================
-import { getAllRecipes, createRecipe } from "./api.js"
+import { getAllRecipes, createRecipe, searchRecipes } from "./api.js"
 import { renderRecipeCard, clearRecipesList } from "./ui.js"
 
 // ============================================
@@ -82,6 +82,49 @@ const setupEventListeners = () => {
 	if (addRecipeForm) {
 		addRecipeForm.addEventListener("submit", handleAddRecipe)
 	}
+
+	// Event listeners pour la recherche
+	const searchInput = document.getElementById("searchInput")
+	const clearSearchBtn = document.getElementById("clearSearchBtn")
+
+	if (searchInput) {
+		// Recherche en temps réel (après 300ms de pause)
+		let searchTimeout
+		searchInput.addEventListener("input", (e) => {
+			clearTimeout(searchTimeout)
+			const term = e.target.value.trim()
+
+			if (term === "") {
+				clearSearchBtn.style.display = "none"
+				loadRecipes() // Recharger toutes les recettes
+			} else {
+				clearSearchBtn.style.display = "block"
+				// Délai pour éviter trop de requêtes
+				searchTimeout = setTimeout(() => {
+					handleSearch(term)
+				}, 300)
+			}
+		})
+
+		// Recherche au clic sur Enter
+		searchInput.addEventListener("keypress", (e) => {
+			if (e.key === "Enter") {
+				e.preventDefault()
+				const term = e.target.value.trim()
+				if (term !== "") {
+					handleSearch(term)
+				}
+			}
+		})
+	}
+
+	if (clearSearchBtn) {
+		clearSearchBtn.addEventListener("click", () => {
+			searchInput.value = ""
+			clearSearchBtn.style.display = "none"
+			loadRecipes() // Recharger toutes les recettes
+		})
+	}
 }
 
 // ============================================
@@ -93,42 +136,79 @@ const setupEventListeners = () => {
 export const handleAddRecipe = async (event) => {
 	// TODO 1: Empêcher le rechargement de la page
 	// Conseil: utilisez event.preventDefault()
+	event.preventDefault()
 
 	try {
 		// TODO 2: Récupérer les valeurs des champs du formulaire
 		// Les IDs des champs sont: recipeName, recipeIngredients, recipeInstructions, recipePrepTime
 		// Conseil: utilisez document.getElementById('id').value
 
-		const name = "" // TODO: récupérer la valeur du champ recipeName
-		const ingredients = "" // TODO: récupérer la valeur du champ recipeIngredients
-		const instructions = "" // TODO: récupérer la valeur du champ recipeInstructions
-		const prepTime = "" // TODO: récupérer la valeur du champ recipePrepTime (convertir en nombre avec parseInt)
-		const imageUrl = "" // TODO: récupérer la valeur du champ recipeImageUrl
+		const name = document.getElementById('recipeName').value
+		const ingredientsText = document.getElementById('recipeIngredients').value
+		const instructions = document.getElementById('recipeInstructions').value
+		const prepTime = parseInt(document.getElementById('recipePrepTime').value, 10)
+		const imageUrl = document.getElementById('imageUrl').value
 
+		// Convertir les ingrédients (texte avec retours à la ligne) en tableau
+		const ingredients = ingredientsText.split('\n').filter(line => line.trim() !== '').map(line => line.trim())
 
 		// TODO 3: Créer un objet recette avec les données récupérées
 		const newRecipe = {
-			// TODO: ajouter les propriétés name, ingredients, instructions, prepTime
+			name,
+			ingredients,
+			instructions,
+			prepTime
+		}
+
+		// Ajouter l'image si fournie
+		if (imageUrl) {
+			newRecipe.image = imageUrl
 		}
 
 		// TODO 4: Appeler l'API pour créer la recette
 		// Conseil: utilisez await createRecipe(newRecipe)
+		await createRecipe(newRecipe)
 
 		// TODO 5: Fermer le modal après la création
 		// Conseil: Bootstrap fournit une instance de modal accessible via:
 		// const modal = bootstrap.Modal.getInstance(document.getElementById('addRecipeModal'))
 		// modal.hide()
+		const modal = bootstrap.Modal.getInstance(document.getElementById('addRecipeModal'))
+		modal.hide()
 
 		// TODO 6: Afficher un message de succès
 		// Conseil: utilisez alert('Recette ajoutée avec succès!')
+		alert('Recette ajoutée avec succès!')
 
 		// TODO 7: Recharger la liste des recettes pour afficher la nouvelle
 		// Conseil: appelez la fonction loadRecipes()
+		loadRecipes()
 
 		// TODO 8: Réinitialiser le formulaire
 		// Conseil: utilisez event.target.reset()
+		event.target.reset()
 	} catch (error) {
 		console.error("Erreur lors de l'ajout de la recette:", error)
 		alert("Erreur lors de l'ajout de la recette. Veuillez réessayer.")
+	}
+}
+
+// ============================================
+// RECHERCHER DES RECETTES (BONUS)
+// ============================================
+/**
+ * Gère la recherche de recettes par nom
+ * @param {string} searchTerm - Le terme de recherche
+ */
+const handleSearch = async (searchTerm) => {
+	try {
+		// Appeler l'API de recherche
+		const recipes = await searchRecipes(searchTerm)
+
+		// Afficher les résultats
+		displayRecipes(recipes)
+	} catch (error) {
+		console.error("Erreur lors de la recherche:", error)
+		alert("Erreur lors de la recherche. Veuillez réessayer.")
 	}
 }
